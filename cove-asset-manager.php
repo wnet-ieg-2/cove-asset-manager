@@ -52,32 +52,32 @@ function coveam_get_video( $id ) {
 
 	// first lets get the stuff from the post meta
 	$postmeta = get_post_custom($id);
-	$videofields['title'] = $postmeta['_coveam_video_title'][0];
-	$videofields['description'] = $postmeta['_coveam_description'][0];
-	$videofields['status'] = $postmeta['_coveam_video_status'][0];
-	$videofields['short_description'] = $postmeta['_coveam_shortdescription'][0];
-	$videofields['airdate'] = $postmeta['_coveam_airdate'][0];
-	$videofields['youtubeid'] = $postmeta['_coveam_youtube_id'][0];
-	$videofields['coveplayerid'] = $postmeta['_coveam_cove_player_id'][0];
+	$videofields['title'] = isset($postmeta['_coveam_video_title'][0]) ? $postmeta['_coveam_video_title'][0] : '';
+	$videofields['description'] = isset($postmeta['_coveam_description'][0]) ? $postmeta['_coveam_description'][0] : '';
+	$videofields['status'] = isset($postmeta['_coveam_video_status'][0]) ? $postmeta['_coveam_video_status'][0] : '';
+	$videofields['short_description'] = isset($postmeta['_coveam_shortdescription'][0]) ? $postmeta['_coveam_shortdescription'][0] : '';
+	$videofields['airdate'] = isset($postmeta['_coveam_airdate'][0]) ? $postmeta['_coveam_airdate'][0] : '';
+	$videofields['youtubeid'] = isset($postmeta['_coveam_youtube_id'][0]) ? $postmeta['_coveam_youtube_id'][0] : '';
+	$videofields['coveplayerid'] = isset($postmeta['_coveam_cove_player_id'][0]) ? $postmeta['_coveam_cove_player_id'][0] : '';
 
-	$videofields['rights'] = $postmeta['_coveam_rights'][0];
-	$videofields['fullprogram'] = $postmeta['_coveam_video_fullprogram'][0];
-  $videofields['duration'] = $postmeta['_coveam_duration'][0];
-	$videofields['video_override_url'] = $postmeta['_coveam_video_override_url'][0];
+	$videofields['rights'] = isset($postmeta['_coveam_rights'][0]) ? $postmeta['_coveam_rights'][0] : '';
+	$videofields['fullprogram'] = isset($postmeta['_coveam_video_fullprogram'][0]) ? $postmeta['_coveam_video_fullprogram'][0] : '';
+  $videofields['duration'] = isset($postmeta['_coveam_duration'][0]) ? $postmeta['_coveam_duration'][0] : '';
+	$videofields['video_override_url'] = isset($postmeta['_coveam_video_override_url'][0]) ? $postmeta['_coveam_video_override_url'][0] : '';
 	// Most older videos don't have the cove/youtube status set, default to good if overall status set to publish
   if ($videofields['status'] == 'publish') {
     $videofields['covestatus'] = 'available';
     $videofields['youtubestatus'] = 'public';
   }
-  if ($postmeta['_coveam_covestatus'][0]) {
+  if (isset($postmeta['_coveam_covestatus'][0]) && $postmeta['_coveam_covestatus'][0]) {
     $videofields['covestatus'] = strtolower($postmeta['_coveam_covestatus'][0]);
   }
-  if ($postmeta['_coveam_youtubestatus'][0]) {
+  if (isset($postmeta['_coveam_youtubestatus'][0]) && $postmeta['_coveam_youtubestatus'][0]) {
     $videofields['youtubestatus'] = $postmeta['_coveam_youtubestatus'][0];
   }
-  $videofields['slug'] = $postmeta['_coveam_video_slug'][0];
-  $videofields['raw_video_url'] = $postmeta['_coveam_video_url'][0];
-  $videofields['raw_image_url'] = $postmeta['_coveam_video_image'][0];
+  $videofields['slug'] = isset($postmeta['_coveam_video_slug'][0]) ? $postmeta['_coveam_video_slug'][0] : '';
+  $videofields['raw_video_url'] = isset($postmeta['_coveam_video_url'][0]) ? $postmeta['_coveam_video_url'][0] : '';
+  $videofields['raw_image_url'] = isset($postmeta['_coveam_video_image'][0]) ? $postmeta['_coveam_video_image'][0] : '';
 
   if (isset ($postmeta['_coveam_metadata_json']) && isset ($postmeta['_coveam_metadata_json'][0])) {
     $fields_json = $postmeta['_coveam_metadata_json'][0];
@@ -93,9 +93,9 @@ function coveam_get_video( $id ) {
 	$videofields['thumbnail'] = wp_get_attachment_url( get_post_thumbnail_id($id) );
 
   // return the list of tag slugs assigned to this post
+  $thistag_array = array();
   $thesetags = get_the_terms( $id, 'post_tag' );
   if ($thesetags && ! is_wp_error( $thesetags ) ) {
-    $thistag_array = array();
     foreach ( $thesetags as $tag ) {
       $thistag_array[] = $tag->slug;
     }
@@ -180,11 +180,11 @@ function coveam_render_player( $id, $args = array() ) {
 		$preferred_player = get_option('coveam_preferred_player') ? get_option('coveam_preferred_player') : 'cove';
 		if ( !empty($video['video_override_url']) ) { $available_players[] = 'alternate'; }	 
 		else {
-			if ( $video['covestatus'] == 'available' && !empty($video['coveplayerid']) ) { $available_players[] = 'cove'; }
-			if ( $video['youtubestatus'] == "public" && !empty($video['youtubeid']) ) { $available_players[] = 'youtube'; }
+			if ( !empty($video['covestatus']) && $video['covestatus'] == 'available' && !empty($video['coveplayerid']) ) { $available_players[] = 'cove'; }
+			if ( !empty($video['youtubestatus']) && $video['youtubestatus'] == "public" && !empty($video['youtubeid']) ) { $available_players[] = 'youtube'; }
 		}
 
-		$player_to_display = in_array($preferred_player, $available_players) ? $preferred_player : $available_players[0]; 
+		$player_to_display = in_array($preferred_player, $available_players) ? $preferred_player : ( !empty($available_players) ? $available_players[0] : '' );
 		if (empty($player_to_display)) {
       		// no available players
       		return false;
